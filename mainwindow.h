@@ -34,6 +34,7 @@ public:
 
     bool loadDirectory();
     bool loadDirectoryPath(const QString& path);
+    bool loadDiscoveriesStats();
     void about();
     bool saveDirectoryAs();
     void refresh();
@@ -68,7 +69,7 @@ private:
     void buildSpecialisationImputs(QTableWidget* tableWidget, int column);
     void buildTradeImputs(QTableWidget* tableWidget, int column);
     void buildPlanetImputs(QTableWidget* tableWidget, int column);
-    void buildDiscoveryImputs(QTableWidget* tableWidget);
+    void buildDiscoveryImputs();
     void buildPlanification(QTableWidget* tableWidget, int indexPlanif);
     void buildFleetImputs(QTableWidget* tableWidget);
 

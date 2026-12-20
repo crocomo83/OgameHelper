@@ -91,10 +91,11 @@ public:
 public:
     static DiscoveryManager& instance();
 
+    bool isValid();
     QString getSavePath();
     DiscoveryType extractDiscoveryType(const QString& str) const;
     void addDiscover(DiscoveryType type, Ressources<float> value, int count = 1);
-    void loadInit();
+    void clear();
     bool loadSave(QString path);
     void loadBonusFactor(float ressourcesBonus, float shipBonus, float bonusAM, float bonusDiscoverer);
     bool save();

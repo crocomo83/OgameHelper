@@ -22,8 +22,16 @@ DiscoveryManager::DiscoveryManager()
     if (QFileInfo::exists(path)) {
         loadSave(path);
     } else {
-        loadInit();
+        clear();
     }
+}
+
+bool DiscoveryManager::isValid()
+{
+    return summary.meanRessourceFound.metal > 0
+           && summary.meanRessourceFound.cristal > 0
+           && summary.meanRessourceFound.deut > 0
+           && summary.meanShipFound.metal > 0;
 }
 
 QString DiscoveryManager::getSavePath()
@@ -33,7 +41,7 @@ QString DiscoveryManager::getSavePath()
     return basePath + "/discovery.json";
 }
 
-void DiscoveryManager::loadInit()
+void DiscoveryManager::clear()
 {
     for (int i = 1; i < static_cast<int>(DiscoveryType::Count); ++i)
     {
@@ -232,6 +240,11 @@ void DiscoveryManager::computeRentability()
     for (auto itr = dataDiscoveries.begin(); itr != dataDiscoveries.end(); ++itr)
     {
         globalCount += itr->second.count;
+    }
+
+    if (globalCount == 0)
+    {
+        return;
     }
 
     float discoveryPerDay = PlayerManager::instance().getDiscoveryPerDay();

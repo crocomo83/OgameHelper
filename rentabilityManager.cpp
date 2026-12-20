@@ -293,35 +293,44 @@ Ressources<float> RentabilityManager::getGainResearch(const LifeFormTech* tech, 
             bonusRessources += numberOfLevels * bonusFactor * Ressources(0.0f, 0.0f, prodMines.deut);
             break;
         case BonusLifeForm::Antimatter:
-        {
-            float antimatterMean = DiscoveryManager::instance().getSummary().meanRessourceFound.antimatter;
-            bonusRessources = numberOfLevels * bonusFactor * Ressources(0.0f, 0.0f, 0.0f, 0.0f, antimatterMean);
+            if (DiscoveryManager::instance().isValid())
+            {
+                float antimatterMean = DiscoveryManager::instance().getSummary().meanRessourceFound.antimatter;
+                bonusRessources = numberOfLevels * bonusFactor * Ressources(0.0f, 0.0f, 0.0f, 0.0f, antimatterMean);
+            }
             break;
-        }
         case BonusLifeForm::ExpeditionRessourcesIncrease:
-        {
-            Ressources<float> ressourcesBase = DiscoveryManager::instance().getSummary().meanRessourceFound;
-            float percentDiscover = PlayerManager::instance().getLifeFormBonus(BonusLifeForm::ExploratorClass);
-            float factorDiscover = 1.0f + percentDiscover / 100.0f;
-            bonusRessources += numberOfLevels * bonusFactor * factorDiscover * ressourcesBase;
+            if (DiscoveryManager::instance().isValid())
+            {
+                Ressources<float> ressourcesBase = DiscoveryManager::instance().getSummary().meanRessourceFound;
+                float percentDiscover = PlayerManager::instance().getLifeFormBonus(BonusLifeForm::ExploratorClass);
+                float factorDiscover = 1.0f + percentDiscover / 100.0f;
+                bonusRessources += numberOfLevels * bonusFactor * factorDiscover * ressourcesBase;
+            }
             break;
-        }
         case BonusLifeForm::ExpeditionShipIncrease:
-            bonusRessources += numberOfLevels * bonusFactor * DiscoveryManager::instance().getSummary().meanShipFound;
+            if (DiscoveryManager::instance().isValid())
+            {
+                bonusRessources += numberOfLevels * bonusFactor * DiscoveryManager::instance().getSummary().meanShipFound;
+            }
             break;
         case BonusLifeForm::LargeCargoUpdate:
         case BonusLifeForm::SpeedCivilianShips:
         case BonusLifeForm::SpeedAllShips:
         case BonusLifeForm::SpeedToExpedition:
-            bonusRessources += DiscoveryManager::instance().computeReductionTimeDiscovery(numberOfLevels * bonusFactor * 100.0f);
+            if (DiscoveryManager::instance().isValid())
+            {
+                bonusRessources += DiscoveryManager::instance().computeReductionTimeDiscovery(numberOfLevels * bonusFactor * 100.0f);
+            }
             break;
         case BonusLifeForm::ExploratorClass:
-        {
-            Ressources<float> ressourcesBase = DiscoveryManager::instance().getSummary().meanRessourceFound;
-            float percentRessources = PlayerManager::instance().getLifeFormBonus(BonusLifeForm::ExpeditionRessourcesIncrease);
-            float factorRessources = 1.0f + percentRessources / 100.0f;
-            bonusRessources += numberOfLevels * bonusFactor * factorRessources * ressourcesBase;
-        }
+            if (DiscoveryManager::instance().isValid())
+            {
+                Ressources<float> ressourcesBase = DiscoveryManager::instance().getSummary().meanRessourceFound;
+                float percentRessources = PlayerManager::instance().getLifeFormBonus(BonusLifeForm::ExpeditionRessourcesIncrease);
+                float factorRessources = 1.0f + percentRessources / 100.0f;
+                bonusRessources += numberOfLevels * bonusFactor * factorRessources * ressourcesBase;
+            }
         }
     }
 
@@ -402,14 +411,17 @@ void RentabilityManager::addReasearchRentability()
     addNewLevelUp(std::make_unique<ProductionLevelUp>(levelUpPlasma));
 
     // Prop. combustion
-    int indexCombu = static_cast<int>(ResearchType::PropCombusion);
-    int levelCombu = GeneralManager::instance().getResearchLevel(ResearchType::PropCombusion) + 1;
+    if (DiscoveryManager::instance().isValid())
+    {
+        int indexCombu = static_cast<int>(ResearchType::PropCombusion);
+        int levelCombu = GeneralManager::instance().getResearchLevel(ResearchType::PropCombusion) + 1;
 
-    ProductionLevelUp levelUpCombu ("Combustion", levelCombu);
-    levelUpCombu.rentaPerDay = DiscoveryManager::instance().computeReductionTimeDiscovery(10.0f);
-    levelUpCombu.cost = TechManager::instance().getCost(TechType::CommonResearch, indexCombu, levelCombu);
-    levelUpCombu.timeToCompleteDay = PlayerManager::instance().getResearchTime(indexCombu, levelCombu);
-    addNewLevelUp(std::make_unique<ProductionLevelUp>(levelUpCombu));
+        ProductionLevelUp levelUpCombu ("Combustion", levelCombu);
+        levelUpCombu.rentaPerDay = DiscoveryManager::instance().computeReductionTimeDiscovery(10.0f);
+        levelUpCombu.cost = TechManager::instance().getCost(TechType::CommonResearch, indexCombu, levelCombu);
+        levelUpCombu.timeToCompleteDay = PlayerManager::instance().getResearchTime(indexCombu, levelCombu);
+        addNewLevelUp(std::make_unique<ProductionLevelUp>(levelUpCombu));
+    }
 }
 
 void RentabilityManager::addAstroRentability(PlayerManager::Planification* planif)
@@ -550,11 +562,14 @@ void RentabilityManager::addPlanifChgtSpecies(PlayerManager::Planification* plan
         }
     }
 
-    ProductionLevelUp levelUpChangeSpecies ("Change species", 0);
-    levelUpChangeSpecies.rentaPerDay = globalGain;
-    levelUpChangeSpecies.cost = globalCost;
-    levelUpChangeSpecies.timeToCompleteDay = time;
-    addNewLevelUp(std::make_unique<ProductionLevelUp>(levelUpChangeSpecies), indexPlanet);
+    if (globalGain.getEquivalentDeut(GeneralManager::instance().getConversionRate()) > 0)
+    {
+        ProductionLevelUp levelUpChangeSpecies ("Change species", 0);
+        levelUpChangeSpecies.rentaPerDay = globalGain;
+        levelUpChangeSpecies.cost = globalCost;
+        levelUpChangeSpecies.timeToCompleteDay = time;
+        addNewLevelUp(std::make_unique<ProductionLevelUp>(levelUpChangeSpecies), indexPlanet);
+    }
 }
 
 void RentabilityManager::addMinesRentability(int indexPlanet)

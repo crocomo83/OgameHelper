@@ -60,6 +60,9 @@ MainWindow::MainWindow(QWidget *parent)
 
     _fleetTab->setColumnWidth(0, 250);
 
+    ui->warningDiscoveries->setStyleSheet("color: red;");
+
+
     QPushButton* addPlanet = ui->addPlanet;
     connect(addPlanet, &QPushButton::clicked, this, [this]() {
         PlayerManager::instance().addPlanet("Colonie", {1, 1, 1}, 0, Species::None);
@@ -163,7 +166,7 @@ bool MainWindow::loadDirectory()
         "Load save directory",
         basePath,
         QFileDialog::ShowDirsOnly
-        );
+    );
 
     // Vérifier que l'utilisateur n'a pas annulé
     if (!directoryPath.isEmpty())
@@ -219,6 +222,29 @@ bool MainWindow::loadDirectoryPath(const QString& path)
     return success;
 }
 
+bool MainWindow::loadDiscoveriesStats()
+{
+    QString basePath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+
+    QString filePath = QFileDialog::getOpenFileName(
+        this,
+        "Load stat discovery path",
+        basePath,
+        "Fichiers JSON (*.json)"
+        );
+
+    if (!filePath.isEmpty())
+    {
+        qDebug() << "Load file discovery stats :" << filePath;
+        if (DiscoveryManager::instance().loadSave(filePath))
+        {
+            refresh();
+            return true;
+        }
+    }
+    return false;
+}
+
 void MainWindow::about()
 {
     QMessageBox::about(
@@ -242,7 +268,7 @@ void MainWindow::refresh()
     buildResearchImputs(_generalTable, 1);
     buildSpecialisationImputs(_generalTable, 2);
     buildTradeImputs(_generalTable, 3);
-    buildDiscoveryImputs(_discoveryTab);
+    buildDiscoveryImputs();
     buildFleetImputs(_fleetTab);
 
     onPlanifChanged();
@@ -979,9 +1005,12 @@ void MainWindow::buildPlanetImputs(QTableWidget* tableWidget, int column)
     }
 }
 
-void MainWindow::buildDiscoveryImputs(QTableWidget* tableWidget)
+void MainWindow::buildDiscoveryImputs()
 {
+    QTableWidget* tableWidget = _discoveryTab;
     DiscoveryManager::instance().refresh();
+
+    ui->warningDiscoveries->setVisible(!DiscoveryManager::instance().isValid());
 
     // Line 1
     float expePerDay = PlayerManager::instance().getDiscoveryPerDay();
@@ -1011,6 +1040,12 @@ void MainWindow::buildDiscoveryImputs(QTableWidget* tableWidget)
     Item* posDiscoveryItem = addSpinBoxItem(tableWidget, "Pos discovery : ", 0, 3, positionDiscovery, 1, 15);
     posDiscoveryItem->setOnValueChanged([this](int value) {
         PlayerManager::instance().setPositionDiscovery(value);
+    });
+
+    QPushButton* importButton = new QPushButton("Import file");
+    tableWidget->setCellWidget(0, 3, importButton);
+    connect(importButton, &QPushButton::clicked, this, [this, tableWidget]() {
+        loadDiscoveriesStats();
     });
 
     // Line 2
@@ -1084,7 +1119,7 @@ void MainWindow::buildDiscoveryImputs(QTableWidget* tableWidget)
     QPushButton* addButton = new QPushButton("Ajouter");
     int row = 2;
     tableWidget->setCellWidget(row, 0, addButton);
-    connect(addButton, &QPushButton::clicked, this, [tableWidget, row]() {
+    connect(addButton, &QPushButton::clicked, this, [this, tableWidget, row]() {
         for (int i = 1; i < static_cast<int>(DiscoveryManager::DiscoveryType::Count); ++i)
         {
             int indexRow = i + row;
@@ -1118,6 +1153,7 @@ void MainWindow::buildDiscoveryImputs(QTableWidget* tableWidget)
             deutValue->clear();
             amValue->clear();
         }
+        emit rentaChanged();
     });
 }
 
@@ -1137,6 +1173,7 @@ void MainWindow::buildPlanification(QTableWidget* tableWidget, int indexPlanif)
     });
     planetItem->setOnDelete([this, indexPlanif](){
         PlayerManager::instance().removePlanif(indexPlanif);
+        PlayerManager::instance().refresh();
         emit planifChanged();
     });
     tableWidget->setCellWidget(currentRow++, indexPlanif, planetItem);
@@ -1247,7 +1284,7 @@ void MainWindow::onTechChanged()
 
     buildResumeOutputs();
     buildRentaOutputs();
-    buildDiscoveryImputs(_discoveryTab);
+    buildDiscoveryImputs();
 }
 
 void MainWindow::onRentaChanged()
