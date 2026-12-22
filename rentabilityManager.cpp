@@ -135,6 +135,11 @@ void RentabilityManager::refreshEnergy()
         {
             addLifeFormBuildingEnergy(i);
         }
+
+        if (_typeFilter.at(TypeFilter::LifeFormResearchFilter))
+        {
+            addLifeFormResearchEnergy(i);
+        }
     }
 }
 
@@ -788,6 +793,41 @@ void RentabilityManager::addLifeFormBuildingEnergy(int indexPlanet)
             levelUpBuilding._energyGain = energyGain + energyGainConsumption;
             levelUpBuilding.cost = planet->getCost(buildingType, i, levelUpBatiment);
             levelUpBuilding.timeToCompleteDay = planet->getTime(buildingType, i, levelUpBatiment);
+            addNewLevelUp(std::make_unique<EnergyLevelUp>(levelUpBuilding), indexPlanet);
+        }
+    }
+}
+
+void RentabilityManager::addLifeFormResearchEnergy(int indexPlanet)
+{
+    const Planet* planet = PlayerManager::instance().getPlanet(indexPlanet);
+
+    if (!planet) return;
+
+    int numberResearchLifeForm = TechManager::instance().getNumberTechs(TechType::HumanResearch);
+    for (int i = 0; i < numberResearchLifeForm; i++)
+    {
+        Species speciesLifeForm = planet->getChoiceLifeFormResearch(i);
+        if (speciesLifeForm == Species::None) continue;
+
+        TechType researchLifeFormType = speciesToTechLifeForm.at(speciesLifeForm);
+        const LifeFormTech* tech = dynamic_cast<const LifeFormTech*>(TechManager::instance().getTech(researchLifeFormType, i));
+
+        float bonusEnergy = getGain(tech, BonusLifeForm::Energy);
+        qDebug() << "Bonus energy : " << bonusEnergy;
+
+        if (bonusEnergy > 0.0f)
+        {
+            qDebug() << "Bonus energy : " << bonusEnergy;
+            const LifeFormTech* tech = dynamic_cast<const LifeFormTech*>(TechManager::instance().getTech(researchLifeFormType, i));
+            int levelUpResearch = planet->getTechLevel(researchLifeFormType, i) + 1;
+
+            float energyGain = 0.01f * bonusEnergy * planet->getRefRawProduction().energy;
+
+            EnergyLevelUp levelUpBuilding(tech->name, levelUpResearch);
+            levelUpBuilding._energyGain = energyGain;
+            levelUpBuilding.cost = planet->getCost(researchLifeFormType, i, levelUpResearch);
+            levelUpBuilding.timeToCompleteDay = planet->getTime(researchLifeFormType, i, levelUpResearch);
             addNewLevelUp(std::make_unique<EnergyLevelUp>(levelUpBuilding), indexPlanet);
         }
     }

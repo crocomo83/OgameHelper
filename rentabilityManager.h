@@ -126,6 +126,7 @@ private:
     // Energy gains
     void addBuildingForEnergy(int indexPlanet);
     void addLifeFormBuildingEnergy(int indexPlanet);
+    void addLifeFormResearchEnergy(int indexPlanet);
     void addResearchForEnergy();
 
     // Time gains
